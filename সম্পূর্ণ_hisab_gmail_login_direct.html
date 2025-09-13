@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <title>৯ কলাম হিসাব অ্যাপ (Gmail Login সহ)</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f5f7fa;
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      background: #fff;
+    }
+    table, th, td {
+      border: 1px solid #ccc;
+    }
+    th, td {
+      padding: 8px;
+      text-align: center;
+    }
+    th {
+      background: #007BFF;
+      color: white;
+    }
+    tfoot td {
+      font-weight: bold;
+      background: #f1f1f1;
+    }
+    button {
+      margin: 10px 5px;
+      padding: 8px 12px;
+      background: #28a745;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #218838;
+    }
+    #userInfo {
+      margin: 15px 0;
+      padding: 10px;
+      background: #e9f7ef;
+      border: 1px solid #28a745;
+      border-radius: 6px;
+      display: none;
+    }
+  </style>
+  <!-- Google Sign-In -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <h1>৯ কলাম হিসাব অ্যাপ (Gmail Login)</h1>
+
+  <!-- Google Sign In -->
+  <div id="g_id_onload"
+       data-client_id="YOUR_CLIENT_ID.apps.googleusercontent.com"
+       data-callback="handleCredentialResponse"
+       data-auto_prompt="false">
+  </div>
+  <div class="g_id_signin" data-type="standard" data-size="large"></div>
+
+  <!-- User Info -->
+  <div id="userInfo"></div>
+
+  <button onclick="addRow()">নতুন সারি যোগ করুন</button>
+  <table id="hisabTable">
+    <thead>
+      <tr>
+        <th>নাম</th>
+        <th>ঠিকানা</th>
+        <th>জেনারেল টাকা</th>
+        <th>অফার টাকা</th>
+        <th>মোট টাকা</th>
+        <th>ফেরত হিসাব</th>
+        <th>নগদ টাকা</th>
+        <th>বাকি টাকা</th>
+        <th>নিট টাকা</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+    <tfoot>
+      <tr>
+        <td colspan="2">মোট</td>
+        <td id="totalGeneral">0</td>
+        <td id="totalOffer">0</td>
+        <td id="totalMot">0</td>
+        <td id="totalFerot">0</td>
+        <td id="totalNogod">0</td>
+        <td id="totalBaki">0</td>
+        <td id="totalNet">0</td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <script>
+    // Google Login Response
+    function handleCredentialResponse(response) {
+      const data = parseJwt(response.credential);
+      document.getElementById("userInfo").style.display = "block";
+      document.getElementById("userInfo").innerHTML = 
+        `<b>Logged in as:</b> ${data.name} (${data.email})`;
+    }
+
+    // Decode JWT Token
+    function parseJwt(token) {
+      const base64Url = token.split('.')[1];
+      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+      const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+          return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+      }).join(''));
+      return JSON.parse(jsonPayload);
+    }
+
+    // হিসাব ফাংশন
+    function addRow() {
+      const tableBody = document.querySelector("#hisabTable tbody");
+      const row = document.createElement("tr");
+
+      let cell = document.createElement("td");
+      cell.innerHTML = `<input type="text" placeholder="নাম">`;
+      row.appendChild(cell);
+
+      cell = document.createElement("td");
+      cell.innerHTML = `<input type="text" placeholder="ঠিকানা">`;
+      row.appendChild(cell);
+
+      cell = document.createElement("td");
+      cell.innerHTML = `<input type="number" value="0" oninput="calculate()">`;
+      row.appendChild(cell);
+
+      cell = document.createElement("td");
+      cell.innerHTML = `<input type="number" value="0" oninput="calculate()">`;
+      row.appendChild(cell);
+
+      cell = document.createElement("td");
+      cell.className = "mot";
+      cell.textContent = "0";
+      row.appendChild(cell);
+
+      cell = document.createElement("td");
+      cell.innerHTML = `<input type="number" value="0" oninput="calculate()">`;
+      row.appendChild(cell);
+
+      cell = document.createElement("td");
+      cell.innerHTML = `<input type="number" value="0" oninput="calculate()">`;
+      row.appendChild(cell);
+
+      cell = document.createElement("td");
+      cell.className = "baki";
+      cell.textContent = "0";
+      row.appendChild(cell);
+
+      cell = document.createElement("td");
+      cell.className = "net";
+      cell.textContent = "0";
+      row.appendChild(cell);
+
+      tableBody.appendChild(row);
+    }
+
+    function calculate() {
+      const rows = document.querySelectorAll("#hisabTable tbody tr");
+
+      let sumGeneral = 0, sumOffer = 0, sumMot = 0, sumFerot = 0, sumNogod = 0, sumBaki = 0, sumNet = 0;
+
+      rows.forEach(row => {
+        const general = parseFloat(row.cells[2].querySelector("input").value) || 0;
+        const offer = parseFloat(row.cells[3].querySelector("input").value) || 0;
+        const ferot = parseFloat(row.cells[5].querySelector("input").value) || 0;
+        const nogod = parseFloat(row.cells[6].querySelector("input").value) || 0;
+
+        const mot = general + offer;
+        const baki = mot - ferot - nogod;
+        const net = mot - ferot - nogod - baki;
+
+        row.cells[4].textContent = mot;
+        row.cells[7].textContent = baki;
+        row.cells[8].textContent = net;
+
+        sumGeneral += general;
+        sumOffer += offer;
+        sumMot += mot;
+        sumFerot += ferot;
+        sumNogod += nogod;
+        sumBaki += baki;
+        sumNet += net;
+      });
+
+      document.getElementById("totalGeneral").textContent = sumGeneral;
+      document.getElementById("totalOffer").textContent = sumOffer;
+      document.getElementById("totalMot").textContent = sumMot;
+      document.getElementById("totalFerot").textContent = sumFerot;
+      document.getElementById("totalNogod").textContent = sumNogod;
+      document.getElementById("totalBaki").textContent = sumBaki;
+      document.getElementById("totalNet").textContent = sumNet;
+    }
+  </script>
+</body>
+</html>
